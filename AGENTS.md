@@ -6,15 +6,14 @@ Speech Lab is an experimental workspace for exploring, integrating, and comparin
 
 ## Repository layout
 
-- `text-to-speech/`: text-to-audio work. Keep provider integrations in `providers/`, runnable prototypes and comparisons in `experiments/`, modality-specific reusable helpers in `shared/`, and checks in `tests/`.
-- `speech-to-text/`: audio-to-text work, organized using the same conventions as TTS.
+- `web-app/`: the shared Gradio interface. Keep each provider integration isolated under `web-app/providers/<provider>/`; the benchmark runner is `web-app/benchmark.py`, its scoring `web-app/benchmark_metrics.py`, and checks live in `web-app/tests/`.
 - `samples/audio/`: small, non-sensitive audio fixtures used by experiments and tests.
 - `samples/transcripts/`: reference transcripts and evaluation labels for sample audio.
 - `docs/`: project-level notes, setup guidance, evaluation methodology, and decisions.
 
 ## Directions for contributors and coding agents
 
-1. Keep TTS and STT implementations in their respective top-level directories; put genuinely cross-cutting material at the repository root or under `docs/`.
+1. Keep provider-specific TTS and STT code inside its provider adapter; put genuinely cross-cutting material at the repository root or under `docs/`.
 2. Keep each provider integration isolated under its own directory. Prefer explicit provider-specific experiments over abstractions that assume every engine has the same capabilities.
 3. Record how to configure and run each experiment in its directory README (or equivalent documentation). Never commit API keys, credentials, private recordings, or other secrets.
 4. Use only synthetic, licensed, or explicitly authorized audio. Do not add personal or sensitive recordings to samples.
