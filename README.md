@@ -11,16 +11,19 @@ Latin American Spanish, with a shared web UI and a reproducible benchmark.
 
 ## Benchmark at a glance
 
-Measured on 2026-11-26 on an RTX 3080 Ti, 10 FLEURS-R clips (5 per language),
-median of 3 timed runs after a warm-up. Lower is better for every column.
+Measured on 2026-11-26 on an AMD Ryzen 9 5900X with an RTX 3080 Ti, 10 FLEURS-R
+clips (5 per language), median of 3 timed runs after a warm-up. Lower is better
+for every column. Whistle always runs on the CPU; Kokoro was measured on both.
 Full method, per-clip results and error analysis: [docs/benchmarks.md](docs/benchmarks.md).
 
 | Scenario | Language | WER | CER | Real-time factor |
 | --- | --- | ---: | ---: | ---: |
-| STT · Whistle | English | 3.5% | 3.1% | 0.054 (≈19× real time) |
-| STT · Whistle | Spanish | 12.7% | 4.6% | 0.057 (≈18× real time) |
-| TTS · Kokoro `af_heart` (round-trip WER) | English | 4.4% | 1.6% | 0.015 (≈66× real time) |
-| TTS · Kokoro `ef_dora` (round-trip WER) | Spanish | 4.6% | 1.2% | 0.013 (≈75× real time) |
+| STT · Whistle, CPU | English | 3.5% | 3.1% | 0.054 (≈19× real time) |
+| STT · Whistle, CPU | Spanish | 12.7% | 4.6% | 0.057 (≈18× real time) |
+| TTS · Kokoro `af_heart`, GPU (round-trip WER) | English | 4.4% | 1.6% | 0.015 (≈66× real time) |
+| TTS · Kokoro `ef_dora`, GPU (round-trip WER) | Spanish | 4.6% | 1.2% | 0.013 (≈75× real time) |
+| TTS · Kokoro `af_heart`, CPU only | English | 7.7% | 2.4% | 0.158 (≈6× real time) |
+| TTS · Kokoro `ef_dora`, CPU only | Spanish | 6.1% | 1.4% | 0.161 (≈6× real time) |
 
 Round-trip WER means the generated audio is transcribed back by Whistle and
 scored against the input text: an automatic intelligibility proxy, not a
@@ -37,6 +40,7 @@ listening test.
 ./run.sh                       # web UI: Text to speech and Speech to text tabs
 cd web-app
 uv run python benchmark.py     # re-run the benchmark (raw JSON goes to results/, not committed)
+uv run python benchmark.py --cpu   # same, with Kokoro forced onto the CPU
 uv run python -m unittest discover -s tests -v
 ```
 

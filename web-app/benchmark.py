@@ -9,11 +9,15 @@ WER, an automatic intelligibility proxy, not a listening test).
 Each input runs once as an untimed warm-up and then --runs timed times; the
 median elapsed time is reported. Raw results go to results/ (not committed).
 
-    uv run python benchmark.py [--runs 3]
+Whistle's native engine runs on the CPU in every mode; --cpu hides CUDA from
+PyTorch so Kokoro also runs on the CPU.
+
+    uv run python benchmark.py [--runs 3] [--cpu]
 """
 
 import argparse
 import json
+import os
 import platform
 import statistics
 import time
@@ -106,14 +110,19 @@ def summary(rows: list[dict], keys: list[str]) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--runs", type=int, default=3, help="timed runs per input (median is kept)")
+    parser.add_argument("--cpu", action="store_true", help="hide CUDA so Kokoro also runs on the CPU")
     args = parser.parse_args()
+    if args.cpu:
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""  # must be set before torch is imported
 
     import torch
 
+    kokoro_device = "cuda" if torch.cuda.is_available() else "cpu"
     environment = {
         "date": date.today().isoformat(), "runs": args.runs, "python": platform.python_version(),
-        "torch": torch.__version__,
-        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "torch": torch.__version__, "torch_threads": torch.get_num_threads(),
+        "kokoro_device": kokoro_device, "whistle_device": "cpu",
+        "gpu": torch.cuda.get_device_name(0) if kokoro_device == "cuda" else None,
         "cpu": platform.processor() or platform.machine(),
     }
     stt, tts = run_stt(args.runs), run_tts(args.runs)
@@ -123,7 +132,7 @@ def main() -> None:
         "tts": {"summary": summary(tts, ["roundtrip_wer", "roundtrip_cer"]), "rows": tts},
     }
     RESULTS.mkdir(exist_ok=True)
-    target = RESULTS / f"benchmark-{environment['date']}.json"
+    target = RESULTS / f"benchmark-{environment['date']}-kokoro-{kokoro_device}.json"
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2))
     print(json.dumps({key: report[key]["summary"] for key in ("stt", "tts")}, indent=2))
     print(f"Raw results: {target}")

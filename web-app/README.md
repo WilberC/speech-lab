@@ -60,7 +60,10 @@ to `results/`, which is not committed. Method and recorded runs:
 
 ```sh
 uv run python benchmark.py --runs 3
+uv run python benchmark.py --runs 3 --cpu   # hide CUDA: Kokoro on the CPU too
 ```
+
+Whistle's native engine always runs on the CPU; only Kokoro uses CUDA.
 
 ## Interface development
 

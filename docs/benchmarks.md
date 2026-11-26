@@ -39,35 +39,48 @@ The starter set contains five short, fixed clips each for US English (`en_us`) a
   language. Raw per-clip JSON is written to `web-app/results/` and is not
   committed.
 
-Re-run with `cd web-app && uv run python benchmark.py --runs 3`.
+- **Devices:** Whistle's native engine (`libneedle.so`, cactus-needle 3.3.1
+  runtime) links no GPU library, so STT always runs on the CPU. Kokoro uses
+  CUDA when PyTorch sees it; `--cpu` hides CUDA so it runs on the CPU too
+  (PyTorch default of 12 threads on this machine).
+
+Re-run with `cd web-app && uv run python benchmark.py --runs 3` (Kokoro on the
+GPU) or add `--cpu` (everything on the CPU).
 
 ## Results
 
-Run on 2026-11-26 · NVIDIA GeForce RTX 3080 Ti (driver 621.24, WSL2) · AMD Ryzen 9
-5900X · Python 3.13.14 · PyTorch 2.14.1+cu130 · kokoro 0.9.4 · cactus-needle 3.2.1 ·
-n=3 timed runs per input (median).
+Run on 2026-11-26 · AMD Ryzen 9 5900X (12 cores) · NVIDIA GeForce RTX 3080 Ti
+(driver 621.24, WSL2) · Python 3.13.14 · PyTorch 2.14.1+cu130 · kokoro 0.9.4 ·
+cactus-needle 3.2.1 · n=3 timed runs per input (median). Two runs: Kokoro on the
+GPU, and everything on the CPU (`--cpu`). Whistle is on the CPU in both.
 
 | Date | Modality / scenario | Input | Provider / model | Settings (language, etc.) | Runs | Elapsed time | Extra metric (units) | Quality / cost | Notes |
 | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| 2026-11-26 | STT | `fleurs-enus-01`–`05` (39.52 s of audio) | Cactus Needle / Whistle | English (`en`), explicit; package defaults | 3 | 2.119 s | RTF 0.054 | WER 3.5%, CER 3.1% | All errors in clip 01 (proper nouns, number spelled out). |
-| 2026-11-26 | STT | `fleurs-es419-01`–`05` (56.32 s of audio) | Cactus Needle / Whistle | Spanish (`es`), explicit; package defaults | 3 | 3.217 s | RTF 0.057 | WER 12.7%, CER 4.6% | Low CER vs WER: mostly single-letter slips; clip 04 is the hardest (WER 25%). |
-| 2026-11-26 | TTS (round trip) | transcripts `fleurs-enus-01`–`05` | Kokoro → Whistle | English (US), `af_heart`, speed 1, 24 kHz | 3 | 0.520 s for 34.42 s of audio | RTF 0.015 | round-trip WER 4.4%, CER 1.6% | Errors on proper nouns and homophones (`site`/`sight`). |
-| 2026-11-26 | TTS (round trip) | transcripts `fleurs-es419-01`–`05` | Kokoro → Whistle | Spanish (Latin America), `ef_dora`, speed 1, 24 kHz | 3 | 0.551 s for 41.08 s of audio | RTF 0.013 | round-trip WER 4.6%, CER 1.2% | `humo` → `uno`, `T. Rex` read as letters. |
+| 2026-11-26 | STT (CPU) | `fleurs-enus-01`–`05` (39.52 s of audio) | Cactus Needle / Whistle | English (`en`), explicit; package defaults | 3 | 2.119 s | RTF 0.054 | WER 3.5%, CER 3.1% | All errors in clip 01 (proper nouns, number spelled out). |
+| 2026-11-26 | STT (CPU) | `fleurs-es419-01`–`05` (56.32 s of audio) | Cactus Needle / Whistle | Spanish (`es`), explicit; package defaults | 3 | 3.217 s | RTF 0.057 | WER 12.7%, CER 4.6% | Low CER vs WER: mostly single-letter slips; clip 04 is the hardest (WER 25%). |
+| 2026-11-26 | TTS (round trip), Kokoro on GPU | transcripts `fleurs-enus-01`–`05` | Kokoro → Whistle | English (US), `af_heart`, speed 1, 24 kHz | 3 | 0.520 s for 34.42 s of audio | RTF 0.015 | round-trip WER 4.4%, CER 1.6% | Errors on proper nouns and homophones (`site`/`sight`). |
+| 2026-11-26 | TTS (round trip), Kokoro on CPU | transcripts `fleurs-enus-01`–`05` | Kokoro → Whistle | English (US), `af_heart`, speed 1, 24 kHz | 3 | 5.445 s for 34.42 s of audio | RTF 0.158 | round-trip WER 7.7%, CER 2.4% | One extra slip: clip 05 heard as `do not to face`. |
+| 2026-11-26 | TTS (round trip), Kokoro on GPU | transcripts `fleurs-es419-01`–`05` | Kokoro → Whistle | Spanish (Latin America), `ef_dora`, speed 1, 24 kHz | 3 | 0.551 s for 41.08 s of audio | RTF 0.013 | round-trip WER 4.6%, CER 1.2% | `humo` → `uno`, `T. Rex` read as letters. |
+| 2026-11-26 | TTS (round trip), Kokoro on CPU | transcripts `fleurs-es419-01`–`05` | Kokoro → Whistle | Spanish (Latin America), `ef_dora`, speed 1, 24 kHz | 3 | 6.605 s for 41.08 s of audio | RTF 0.161 | round-trip WER 6.1%, CER 1.4% | Two extra one-word slips (`su` → `tu`, `personas` → `persona`). |
+
+The CPU-only STT rows are identical to the STT rows of the GPU run (same
+transcripts, RTF 0.053 EN / 0.055 ES), which confirms Whistle never used the
+GPU; they are not repeated.
 
 ### Per-clip WER
 
-| Sample | STT WER | TTS round-trip WER |
-| --- | ---: | ---: |
-| `fleurs-enus-01` | 17.4% | 8.7% |
-| `fleurs-enus-02` | 0% | 0% |
-| `fleurs-enus-03` | 0% | 0% |
-| `fleurs-enus-04` | 0% | 4.8% |
-| `fleurs-enus-05` | 0% | 8.3% |
-| `fleurs-es419-01` | 4.0% | 0% |
-| `fleurs-es419-02` | 10.3% | 6.9% |
-| `fleurs-es419-03` | 0% | 3.8% |
-| `fleurs-es419-04` | 25.0% | 8.3% |
-| `fleurs-es419-05` | 24.0% | 4.0% |
+| Sample | STT WER | TTS round-trip WER (GPU) | TTS round-trip WER (CPU) |
+| --- | ---: | ---: | ---: |
+| `fleurs-enus-01` | 17.4% | 8.7% | 8.7% |
+| `fleurs-enus-02` | 0% | 0% | 0% |
+| `fleurs-enus-03` | 0% | 0% | 0% |
+| `fleurs-enus-04` | 0% | 4.8% | 4.8% |
+| `fleurs-enus-05` | 0% | 8.3% | 25.0% |
+| `fleurs-es419-01` | 4.0% | 0% | 0% |
+| `fleurs-es419-02` | 10.3% | 6.9% | 10.3% |
+| `fleurs-es419-03` | 0% | 3.8% | 7.7% |
+| `fleurs-es419-04` | 25.0% | 8.3% | 8.3% |
+| `fleurs-es419-05` | 24.0% | 4.0% | 4.0% |
 
 ### Reading the results
 
@@ -79,8 +92,15 @@ n=3 timed runs per input (median).
 - **Kokoro output is highly intelligible in both languages.** Round-trip WER
   stays under 5%, and its residual errors are acronyms, proper nouns and
   homophones rather than garbled speech.
-- **Both run far faster than real time on this GPU:** about 18–19× for STT and
-  66–75× for TTS once the models are loaded.
+- **Both run far faster than real time, even without a GPU.** Whistle runs
+  about 18–19× real time on the CPU. Kokoro runs 66–75× real time on the GPU
+  and about 6× on the CPU: roughly 10× slower, still fast enough for
+  interactive use on a 12-core desktop.
+- **CPU and GPU Kokoro do not produce identical audio.** Different kernels
+  give slightly different waveforms, and three clips came back with one extra
+  misheard word on the CPU (round-trip WER 7.7% vs 4.4% EN, 6.1% vs 4.6% ES).
+  With five clips per language this is within run-to-run noise of the metric,
+  not evidence that CPU output is worse.
 - **Limits:** ten clips, one voice per language, one GPU, a round-trip metric
   that depends on the STT model, and no number normalization. Treat it as a
   reproducible smoke benchmark, not a ranking.
