@@ -51,6 +51,17 @@ The script synchronizes both provider extras, then starts the app. It uses `mise
 
 Open the local Gradio URL (typically `http://127.0.0.1:7860`). Choose the **Text to speech** or **Speech to text** tab. The UI reports which optional package to install if a selected provider is missing.
 
+## Benchmark
+
+`benchmark.py` runs both providers on the ten fixed clips under `samples/`
+(STT WER/CER, TTS round-trip WER, real-time factor) and writes raw per-clip JSON
+to `results/`, which is not committed. Method and recorded runs:
+[docs/benchmarks.md](../docs/benchmarks.md).
+
+```sh
+uv run python benchmark.py --runs 3
+```
+
 ## Interface development
 
 `ui.py` defines the cream/coral theme and responsive layout. It uses native Gradio
